@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from tkinter import messagebox
 
 import customtkinter as ctk
 
@@ -85,12 +86,20 @@ class DashboardWindow(ctk.CTk):
         self._swap(DashboardHomeFrame(self.content, self.database))
 
     def show_register(self) -> None:
-        from gui.register import RegisterStudentFrame
+        try:
+            from gui.register import RegisterStudentFrame
+        except ModuleNotFoundError as exc:
+            self._show_missing_face_dependency(exc)
+            return
 
         self._swap(RegisterStudentFrame(self.content, self.database))
 
     def show_camera(self) -> None:
-        from gui.attendance import AttendanceCameraFrame
+        try:
+            from gui.attendance import AttendanceCameraFrame
+        except ModuleNotFoundError as exc:
+            self._show_missing_face_dependency(exc)
+            return
 
         self._swap(AttendanceCameraFrame(self.content, self.database))
 
@@ -114,6 +123,15 @@ class DashboardWindow(ctk.CTk):
         from gui.login import LoginWindow
 
         LoginWindow(self.database).mainloop()
+
+    @staticmethod
+    def _show_missing_face_dependency(exc: ModuleNotFoundError) -> None:
+        missing = exc.name or "face_recognition"
+        messagebox.showerror(
+            "Face recognition dependency missing",
+            f"The '{missing}' package is not installed. Install dlib/face_recognition "
+            "with a compatible Python version or Visual Studio C++ Build Tools, then restart the app.",
+        )
 
 
 class DashboardHomeFrame(ctk.CTkFrame):
