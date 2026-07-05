@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -19,6 +20,8 @@ DATABASE_PATH = DATABASE_DIR / "attendance.db"
 SETTINGS_PATH = BASE_DIR / "settings.json"
 BACKUP_DIR = BASE_DIR / "backups"
 ENCODINGS_FILE = MODELS_DIR / "face_encodings.pkl"
+
+os.environ.setdefault("MPLCONFIGDIR", str(LOGS_DIR / "matplotlib"))
 
 DEFAULT_ADMIN_USERNAME = "admin"
 DEFAULT_ADMIN_PASSWORD = "admin123"

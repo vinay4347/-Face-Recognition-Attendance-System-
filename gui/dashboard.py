@@ -8,10 +8,6 @@ import customtkinter as ctk
 
 from database import DatabaseManager
 from gui.common import make_button, table
-from gui.register import RegisterStudentFrame
-from gui.attendance import AttendanceCameraFrame, AttendanceRecordsFrame
-from gui.reports import ReportsFrame
-from gui.settings import SettingsFrame
 
 
 class DashboardWindow(ctk.CTk):
@@ -89,18 +85,28 @@ class DashboardWindow(ctk.CTk):
         self._swap(DashboardHomeFrame(self.content, self.database))
 
     def show_register(self) -> None:
+        from gui.register import RegisterStudentFrame
+
         self._swap(RegisterStudentFrame(self.content, self.database))
 
     def show_camera(self) -> None:
+        from gui.attendance import AttendanceCameraFrame
+
         self._swap(AttendanceCameraFrame(self.content, self.database))
 
     def show_records(self) -> None:
+        from gui.attendance import AttendanceRecordsFrame
+
         self._swap(AttendanceRecordsFrame(self.content, self.database))
 
     def show_reports(self) -> None:
+        from gui.reports import ReportsFrame
+
         self._swap(ReportsFrame(self.content, self.database))
 
     def show_settings(self) -> None:
+        from gui.settings import SettingsFrame
+
         self._swap(SettingsFrame(self.content, self.database, self.username))
 
     def logout(self) -> None:
