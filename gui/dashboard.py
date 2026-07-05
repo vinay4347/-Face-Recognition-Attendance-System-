@@ -28,14 +28,13 @@ class DashboardWindow(ctk.CTk):
     def _build(self) -> None:
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(0, weight=1)
-        self.sidebar = ctk.CTkFrame(self, width=230, corner_radius=0, fg_color="#0f3b74")
+        self.sidebar = ctk.CTkFrame(self, width=230, corner_radius=0)
         self.sidebar.grid(row=0, column=0, sticky="nsew")
         self.sidebar.grid_propagate(False)
 
         ctk.CTkLabel(
             self.sidebar,
             text="Attendance",
-            text_color="white",
             font=ctk.CTkFont("Segoe UI", 24, "bold"),
         ).pack(pady=(28, 24))
 
@@ -55,7 +54,6 @@ class DashboardWindow(ctk.CTk):
                 height=40,
                 corner_radius=8,
                 fg_color="transparent",
-                hover_color="#19518f",
                 anchor="w",
             ).pack(fill="x", padx=16, pady=4)
 
@@ -65,8 +63,6 @@ class DashboardWindow(ctk.CTk):
             command=self.logout,
             height=40,
             corner_radius=8,
-            fg_color="#ef4444",
-            hover_color="#dc2626",
         ).pack(side="bottom", fill="x", padx=16, pady=20)
 
         self.content = ctk.CTkFrame(self, corner_radius=0)
@@ -126,11 +122,11 @@ class DashboardWindow(ctk.CTk):
 
     @staticmethod
     def _show_missing_face_dependency(exc: ModuleNotFoundError) -> None:
-        missing = exc.name or "face_recognition"
+        missing = exc.name or "required package"
         messagebox.showerror(
-            "Face recognition dependency missing",
-            f"The '{missing}' package is not installed. Install dlib/face_recognition "
-            "with a compatible Python version or Visual Studio C++ Build Tools, then restart the app.",
+            "Dependency missing",
+            f"The '{missing}' package is not installed. Install the packages from "
+            "requirements.txt, then restart the app.",
         )
 
 
@@ -163,9 +159,9 @@ class DashboardHomeFrame(ctk.CTkFrame):
             ("attendance_percentage", "Attendance Percentage"),
         ]
         for index, (key, text) in enumerate(labels):
-            card = ctk.CTkFrame(self, corner_radius=8, fg_color="#ffffff")
+            card = ctk.CTkFrame(self, corner_radius=8)
             card.grid(row=1, column=index, padx=14 if index else 28, pady=22, sticky="nsew")
-            ctk.CTkLabel(card, text=text, text_color="#475569").pack(anchor="w", padx=16, pady=(16, 6))
+            ctk.CTkLabel(card, text=text).pack(anchor="w", padx=16, pady=(16, 6))
             value = ctk.CTkLabel(card, text="0", font=ctk.CTkFont("Segoe UI", 28, "bold"))
             value.pack(anchor="w", padx=16, pady=(0, 16))
             self.cards[key] = value

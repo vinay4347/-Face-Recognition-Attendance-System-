@@ -27,14 +27,13 @@ class LoginWindow(ctk.CTk):
         self.grid_columnconfigure((0, 1), weight=1)
         self.grid_rowconfigure(0, weight=1)
 
-        hero = ctk.CTkFrame(self, fg_color="#eaf3ff", corner_radius=0)
+        hero = ctk.CTkFrame(self, corner_radius=0)
         hero.grid(row=0, column=0, sticky="nsew")
         hero.grid_rowconfigure(0, weight=1)
         title = ctk.CTkLabel(
             hero,
             text=APP_NAME,
             font=ctk.CTkFont("Segoe UI", 30, "bold"),
-            text_color="#0f3b74",
             wraplength=360,
         )
         title.grid(row=0, column=0, padx=50)
@@ -42,7 +41,6 @@ class LoginWindow(ctk.CTk):
             hero,
             text="Secure desktop attendance with real-time recognition.",
             font=ctk.CTkFont("Segoe UI", 15),
-            text_color="#335f92",
             wraplength=340,
         )
         subtitle.grid(row=1, column=0, padx=50, pady=(0, 80))

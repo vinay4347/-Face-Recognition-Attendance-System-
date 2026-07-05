@@ -4,14 +4,13 @@ from __future__ import annotations
 
 import time
 from tkinter import messagebox, simpledialog
+from typing import Any
 import winsound
 
 import customtkinter as ctk
 
 from config import load_settings
 from database import DatabaseManager
-from face.camera import Camera
-from face.recognize import FaceRecognizer
 from gui.common import frame_to_ctk_image, make_button, table
 
 
@@ -22,12 +21,8 @@ class AttendanceCameraFrame(ctk.CTkFrame):
         super().__init__(parent, corner_radius=0)
         self.database = database
         self.settings = load_settings()
-        self.camera: Camera | None = None
-        self.recognizer = FaceRecognizer(
-            database,
-            threshold=self.settings.recognition_threshold,
-            require_liveness=self.settings.liveness_required,
-        )
+        self.camera: Any | None = None
+        self.recognizer: Any | None = None
         self.running = False
         self.last_frame_time = time.time()
         self._build()
@@ -53,14 +48,50 @@ class AttendanceCameraFrame(ctk.CTkFrame):
         if self.running:
             return
         try:
+            from face.camera import Camera
+            from face.recognize import FaceRecognizer
+
+            self.recognizer = FaceRecognizer(
+                self.database,
+                threshold=self.settings.recognition_threshold,
+                require_liveness=self.settings.liveness_required,
+            )
             self.camera = Camera(self.settings.camera_index)
             self.camera.open()
-            self.recognizer.reload()
+            trained = self._prepare_recognizer()
+            if trained == 0:
+                self.camera.release()
+                self.camera = None
+                messagebox.showwarning(
+                    "No trained faces",
+                    "No registered face encodings were found. Register a student first, "
+                    "or recapture the student's face if registration did not complete.",
+                )
+                return
             self.running = True
             self.status.configure(text="Camera running")
             self._loop()
         except RuntimeError as exc:
             messagebox.showerror("Camera unavailable", str(exc))
+        except ModuleNotFoundError as exc:
+            missing = exc.name or "required package"
+            messagebox.showerror(
+                "Dependency missing",
+                f"The '{missing}' package is not installed in this Python environment. "
+                "Install the packages from requirements.txt, then restart the app.",
+            )
+
+    def _prepare_recognizer(self) -> int:
+        """Ensure the aggregate recognition model exists before attendance starts."""
+
+        from face.trainer import FaceTrainer
+
+        if self.recognizer is None:
+            return 0
+        if self.database.get_student_count():
+            FaceTrainer(self.database).train()
+        self.recognizer.reload()
+        return len(self.recognizer.known_encodings)
 
     def _loop(self) -> None:
         if not self.running or self.camera is None:
@@ -72,12 +103,17 @@ class AttendanceCameraFrame(ctk.CTkFrame):
             fps = 1.0 / max(now - self.last_frame_time, 0.001)
             self.last_frame_time = now
             marked = [match for match in matches if match.marked]
+            already_marked = [match for match in matches if match.student_id and not match.marked]
             if marked and self.settings.notification_sound:
                 winsound.MessageBeep(winsound.MB_ICONASTERISK)
             names = ", ".join(match.label for match in marked)
             message = f"FPS {fps:.1f}"
             if names:
                 message += f" | Marked: {names}"
+            elif already_marked:
+                message += f" | Already marked today: {', '.join(match.label for match in already_marked)}"
+            elif matches:
+                message += f" | {matches[0].label}"
             self.status.configure(text=message)
             self.video_label.configure(image=frame_to_ctk_image(processed, (900, 520)), text="")
         except RuntimeError as exc:

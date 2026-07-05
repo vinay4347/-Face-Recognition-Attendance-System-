@@ -1,7 +1,7 @@
 # AI Face Recognition Attendance System
 
 A Windows desktop attendance application built with Python, CustomTkinter, OpenCV,
-`face_recognition`, SQLite, Pandas, OpenPyXL, Pillow, NumPy, and Matplotlib.
+SQLite, Pandas, OpenPyXL, Pillow, NumPy, and Matplotlib.
 
 ## Features
 
@@ -23,15 +23,17 @@ A Windows desktop attendance application built with Python, CustomTkinter, OpenC
 
 ## Installation
 
-Python 3.11 or 3.12 is recommended for the smoothest Windows install. On Windows,
-installing `dlib` and `face_recognition` requires either Visual Studio Build Tools
-with C++ support or a compatible prebuilt `dlib` wheel. Python 3.13 may attempt to
-build `dlib` from source and fail if C++ build tools are not installed.
+Python 3.11 or newer is recommended. The project uses OpenCV 4.x for face
+detection, so keep `opencv-python` pinned below version 5.
 
 ```powershell
+python -m venv venv
+.\venv\Scripts\activate
 pip install -r requirements.txt
 python main.py
 ```
+
+After setup, you can also start the app with `run_app.bat`.
 
 Default admin login:
 

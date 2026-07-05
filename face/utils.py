@@ -1,4 +1,4 @@
-"""Shared face-recognition helpers and lightweight liveness checks."""
+"""Shared OpenCV face helpers and lightweight liveness checks."""
 
 from __future__ import annotations
 
@@ -7,10 +7,16 @@ from pathlib import Path
 from typing import Any
 
 import cv2
-import face_recognition
 import numpy as np
 
 from config import ENCODINGS_FILE, MODELS_DIR
+
+
+FACE_SIZE = (96, 96)
+CASCADE_PATH = Path(cv2.data.haarcascades) / "haarcascade_frontalface_default.xml"
+FACE_CASCADE = cv2.CascadeClassifier(str(CASCADE_PATH))
+ALT_CASCADE_PATH = Path(cv2.data.haarcascades) / "haarcascade_frontalface_alt2.xml"
+ALT_FACE_CASCADE = cv2.CascadeClassifier(str(ALT_CASCADE_PATH))
 
 
 def save_pickle(path: Path, payload: Any) -> None:
@@ -48,19 +54,67 @@ def save_known_encodings(
     save_pickle(path, {"encodings": encodings, "students": students})
 
 
-def frame_to_rgb(frame: np.ndarray) -> np.ndarray:
-    """Convert an OpenCV BGR frame to RGB for face_recognition."""
+def face_descriptor(face_image: np.ndarray) -> np.ndarray:
+    """Build a compact grayscale descriptor for a cropped face."""
 
-    return cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    if face_image.ndim == 3:
+        gray = cv2.cvtColor(face_image, cv2.COLOR_BGR2GRAY)
+    else:
+        gray = face_image
+    gray = cv2.equalizeHist(gray)
+    resized = cv2.resize(gray, FACE_SIZE, interpolation=cv2.INTER_AREA)
+    descriptor = resized.astype(np.float32) / 255.0
+    descriptor -= float(descriptor.mean())
+    norm = float(np.linalg.norm(descriptor))
+    if norm > 0:
+        descriptor /= norm
+    return descriptor.flatten()
 
 
 def face_locations_and_encodings(frame: np.ndarray) -> tuple[list[tuple[int, int, int, int]], list[np.ndarray]]:
-    """Return face bounding boxes and encodings for a BGR frame."""
+    """Return face bounding boxes and OpenCV descriptors for a BGR frame."""
 
-    rgb = frame_to_rgb(frame)
-    locations = face_recognition.face_locations(rgb, model="hog")
-    encodings = face_recognition.face_encodings(rgb, locations)
+    if FACE_CASCADE.empty() and ALT_FACE_CASCADE.empty():
+        raise RuntimeError("OpenCV face detector could not be loaded.")
+
+    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    gray = cv2.equalizeHist(gray)
+    detections = _detect_faces(gray)
+
+    locations: list[tuple[int, int, int, int]] = []
+    encodings: list[np.ndarray] = []
+    for x, y, width, height in sorted(detections, key=lambda item: item[2] * item[3], reverse=True):
+        top, right, bottom, left = y, x + width, y + height, x
+        face = frame[top:bottom, left:right]
+        if face.size == 0:
+            continue
+        locations.append((top, right, bottom, left))
+        encodings.append(face_descriptor(face))
     return locations, encodings
+
+
+def _detect_faces(gray: np.ndarray) -> list[tuple[int, int, int, int]]:
+    """Try strict and relaxed OpenCV face detector settings."""
+
+    detector_configs = (
+        (FACE_CASCADE, 1.1, 5, (80, 80)),
+        (FACE_CASCADE, 1.08, 4, (60, 60)),
+        (FACE_CASCADE, 1.05, 3, (45, 45)),
+        (ALT_FACE_CASCADE, 1.08, 4, (60, 60)),
+        (ALT_FACE_CASCADE, 1.05, 3, (45, 45)),
+    )
+    for cascade, scale_factor, min_neighbors, min_size in detector_configs:
+        if cascade.empty():
+            continue
+        detections = cascade.detectMultiScale(
+            gray,
+            scaleFactor=scale_factor,
+            minNeighbors=min_neighbors,
+            minSize=min_size,
+        )
+        if len(detections):
+            return [tuple(map(int, detection)) for detection in detections]
+    return []
 
 
 def laplacian_sharpness(frame: np.ndarray) -> float:

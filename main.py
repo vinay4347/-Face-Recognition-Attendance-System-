@@ -28,8 +28,9 @@ def main() -> None:
 
     configure_logging()
     ctk.set_default_color_theme("blue")
-    database = DatabaseManager()
     settings = load_settings()
+    ctk.set_appearance_mode(settings.appearance_mode)
+    database = DatabaseManager()
     marker = LOGS_DIR / "last_backup.txt"
     backed_up_today = marker.exists() and marker.read_text(encoding="utf-8").strip() == date.today().isoformat()
     if settings.auto_backup and not backed_up_today:

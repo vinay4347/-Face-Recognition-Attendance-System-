@@ -32,7 +32,7 @@ class SettingsFrame(ctk.CTkFrame):
             font=ctk.CTkFont("Segoe UI", 28, "bold"),
         ).grid(row=0, column=0, columnspan=2, sticky="w", padx=28, pady=(26, 18))
 
-        app = ctk.CTkFrame(self, corner_radius=8, fg_color="#ffffff")
+        app = ctk.CTkFrame(self, corner_radius=8)
         app.grid(row=1, column=0, sticky="nsew", padx=28, pady=10)
         app.grid_columnconfigure(1, weight=1)
         ctk.CTkLabel(app, text="Application", font=ctk.CTkFont("Segoe UI", 18, "bold")).grid(
@@ -77,7 +77,7 @@ class SettingsFrame(ctk.CTkFrame):
             sticky="ew",
         )
 
-        maintenance = ctk.CTkFrame(self, corner_radius=8, fg_color="#ffffff")
+        maintenance = ctk.CTkFrame(self, corner_radius=8)
         maintenance.grid(row=1, column=1, sticky="nsew", padx=(0, 28), pady=10)
         maintenance.grid_columnconfigure(0, weight=1)
         ctk.CTkLabel(
@@ -113,19 +113,32 @@ class SettingsFrame(ctk.CTkFrame):
 
     def save_app_settings(self) -> None:
         camera_index = int(self.camera_menu.get().split(":", 1)[0])
+        new_mode = self.mode.get()
+        old_mode = self.settings.appearance_mode
         settings = AppSettings(
             camera_index=camera_index,
             recognition_threshold=float(self.threshold.get()),
-            appearance_mode=self.mode.get(),
+            appearance_mode=new_mode,
             remember_username=self.settings.remember_username,
             auto_backup=bool(self.auto_backup.get()),
             notification_sound=bool(self.sound.get()),
             liveness_required=bool(self.liveness.get()),
         )
         save_settings(settings)
-        ctk.set_appearance_mode(settings.appearance_mode)
         self.settings = settings
-        messagebox.showinfo("Settings saved", "Application settings were saved.")
+        
+        if new_mode != old_mode:
+            messagebox.showinfo("Settings saved", "Application settings were saved. Restarting with new theme...")
+            # Schedule the restart after the messagebox closes
+            self.after(100, self._restart_for_theme_change)
+        else:
+            messagebox.showinfo("Settings saved", "Application settings were saved.")
+
+    def _restart_for_theme_change(self) -> None:
+        """Restart the app with the new theme."""
+        root = self.winfo_toplevel()
+        root.quit()
+        root.destroy()
 
     def backup_database(self) -> None:
         path = filedialog.asksaveasfilename(
